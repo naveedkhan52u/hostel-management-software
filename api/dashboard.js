@@ -7,17 +7,34 @@ export default async function handler(req, res) {
   }
 
   try {
+    const authorization = req.headers.authorization || "";
+    const token = authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required. Please log in."
+      });
+    }
+
     const upstream = await fetch(APPS_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "getDashboard", data: {} })
+      body: JSON.stringify({
+        action: "getDashboard",
+        data: {},
+        token
+      })
     });
 
     const result = await upstream.json();
+
     if (!upstream.ok || !result.success) {
-      return res.status(502).json({
+      return res.status(401).json({
         success: false,
-        message: result.message || "Google Apps Script request failed."
+        message: "Your session is invalid or expired. Please log in again."
       });
     }
 
