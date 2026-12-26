@@ -136,6 +136,18 @@ const loginScreen = $("#loginScreen");
 const loginForm = $("#loginForm");
 const loginError = $("#loginError");
 const loginSubmit = $("#loginSubmit");
+
+const togglePassword = $("#togglePassword");
+togglePassword.addEventListener("click", () => {
+  const passwordInput = $("#loginPassword");
+  const isVisible = passwordInput.type === "text";
+  passwordInput.type = isVisible ? "password" : "text";
+  togglePassword.setAttribute("aria-label", isVisible ? "Show password" : "Hide password");
+  togglePassword.setAttribute("aria-pressed", String(!isVisible));
+  togglePassword.innerHTML = '<i data-lucide="' + (isVisible ? "eye" : "eye-off") + '"></i>';
+  icons();
+});
+
 function showAuthenticatedApp(admin) {
   document.body.classList.add("authenticated");
   loginScreen.hidden = true;
