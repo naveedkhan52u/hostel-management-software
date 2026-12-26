@@ -19,3 +19,9 @@ body.authenticated .app-shell{display:flex}
 @media(max-width:600px){.login-card{padding:26px 20px}.logout-button{padding:8px;font-size:11px}}
 
 .login-screen[hidden]{display:none!important}
+
+.password-input-wrap{position:relative;display:block;width:100%}
+.password-input-wrap input{padding-right:48px!important}
+.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;background:transparent;color:#778198;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:7px}
+.password-toggle:hover{background:#f0f3f8;color:#34415a}
+.password-toggle svg{width:18px;height:18px}
