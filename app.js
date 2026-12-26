@@ -89,17 +89,26 @@ async function loadDashboardData() {
     const token = sessionStorage.getItem("hostelAuthToken");
     const response = await fetch("/api/dashboard", { headers: { Authorization: "Bearer " + token } });
     const result = await response.json();
-    if (!response.ok || !result.success || !result.data || !result.data.success) {
-      const requestError = new Error(result.message || "Could not load dashboard data.");
+
+    // Accept the Apps Script response whether it is wrapped once or more than once.
+    let data = result;
+    for (let depth = 0; depth < 4 && data && !data.statistics; depth++) {
+      if (data.data && typeof data.data === "object") data = data.data;
+      else break;
+    }
+
+    if (!response.ok || !result.success || !data || !data.statistics) {
+      const requestError = new Error(result.message || data?.message || "The dashboard API did not return live statistics.");
       requestError.status = response.status;
       throw requestError;
     }
-    const data = result.data;
-    const stats = data.statistics || {};
+
+    const stats = data.statistics;
     const cards = $$("#page-dashboard .stats-grid .stat-card");
     if (cards[0]) {
       cards[0].querySelector(".stat-value").textContent = Number(stats.totalStudents || 0).toLocaleString("en-PK");
       cards[0].querySelector(".stat-foot").textContent = Number(stats.activeStudents || 0) + " active · " + Number(stats.inactiveStudents || 0) + " inactive";
+      cards[0].querySelector(".stat-trend").textContent = "Live total";
     }
     if (cards[1]) {
       cards[1].querySelector(".stat-value").textContent = "—";
@@ -116,9 +125,16 @@ async function loadDashboardData() {
       cards[3].querySelector(".stat-foot").textContent = "Outstanding student fee balance";
       cards[3].querySelector(".stat-trend").textContent = "Live total";
     }
+
+    // Do not display invented chart or occupancy values when the backend has no breakdown.
+    const chart = $("#collectionChart");
+    if (chart) chart.innerHTML = '<p class="muted-cell">Monthly collection breakdown is not available yet.</p>';
+    const occupancy = $("#page-dashboard .occupancy-content");
+    if (occupancy) occupancy.innerHTML = '<p class="muted-cell">Room and bed records have not been configured. Occupancy cannot be calculated.</p>';
+
     if (updated) updated.textContent = "Live Google Sheets data";
     const note = $("#page-dashboard .demo-note");
-    if (note) note.textContent = "Dashboard figures and recent activity are loaded from your Google Sheets database.";
+    if (note) note.textContent = "Dashboard totals and recent activity are loaded from Google Sheets. Room occupancy and monthly chart breakdown are not configured yet.";
     renderRecentActivity(data.recentPayments || [], data.recentRegistrations || []);
   } catch (error) {
     console.error("Dashboard loading error:", error);
@@ -127,8 +143,10 @@ async function loadDashboardData() {
       loginError.textContent = "Your session has expired. Please sign in again.";
       return;
     }
-    if (updated) updated.textContent = "Connection unavailable";
-    toast("Dashboard data could not load. Check the Vercel API deployment.");
+    if (updated) updated.textContent = "Live data unavailable";
+    const note = $("#page-dashboard .demo-note");
+    if (note) note.textContent = "Could not retrieve live dashboard data: " + (error.message || "Unknown API error.");
+    toast("Dashboard data could not load. Check the API response.");
   }
 }
 
