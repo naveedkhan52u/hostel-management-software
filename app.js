@@ -90,7 +90,9 @@ async function loadDashboardData() {
     const response = await fetch("/api/dashboard", { headers: { Authorization: "Bearer " + token } });
     const result = await response.json();
     if (!response.ok || !result.success || !result.data || !result.data.success) {
-      throw new Error(result.message || "Could not load dashboard data.");
+      const requestError = new Error(result.message || "Could not load dashboard data.");
+      requestError.status = response.status;
+      throw requestError;
     }
     const data = result.data;
     const stats = data.statistics || {};
@@ -120,6 +122,11 @@ async function loadDashboardData() {
     renderRecentActivity(data.recentPayments || [], data.recentRegistrations || []);
   } catch (error) {
     console.error("Dashboard loading error:", error);
+    if (error.status === 401) {
+      clearAdminSession();
+      loginError.textContent = "Your session has expired. Please sign in again.";
+      return;
+    }
     if (updated) updated.textContent = "Connection unavailable";
     toast("Dashboard data could not load. Check the Vercel API deployment.");
   }
