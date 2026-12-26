@@ -28,3 +28,99 @@ $("#saveSettingsBtn").addEventListener("click",()=>toast("Settings are preview-o
 $("#settingsForm").addEventListener("submit",e=>e.preventDefault());
 $("#exportReportBtn").addEventListener("click",()=>{const rows=[["Report","December 2026"],["Fee revenue","1020000"],["Operating expenses","142800"],["Net operating balance","877200"],["Outstanding student fees","186000"],["Occupied bed capacity","86%"]],csv=rows.map(r=>r.join(",")).join("\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),a=document.createElement("a");a.href=url;a.download="hostel-monthly-report-preview.csv";a.click();URL.revokeObjectURL(url);toast("Sample report exported.")});
 $("#collectionPeriod").addEventListener("change",()=>toast("Chart uses illustrative preview figures."));icons();
+
+// ================================================
+// LIVE DASHBOARD DATA (Google Sheets via Vercel API)
+// ================================================
+const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+const displayDate = value => {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) :
+    new Intl.DateTimeFormat("en-PK", {day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Karachi"}).format(date);
+};
+function renderRecentActivity(payments, registrations) {
+  const body = $("#page-dashboard .activity-panel tbody");
+  if (!body) return;
+  const activities = [
+    ...(payments || []).map(item => ({type:"Fee payment", name:item.Student_ID || "Student", id:item.Payment_ID || "", date:item.Payment_Date, status:"Recorded", amount:money(item.Payment_Amount), icon:"wallet", tone:"green-soft"})),
+    ...(registrations || []).map(item => ({type:"New admission", name:item["Name of Students"] || "Student", id:item["Students ID"] || "", date:item.Admission_Date || item.Created_At, status:item.Status || "Active", amount:"—", icon:"user-plus", tone:"blue-soft"}))
+  ].sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0,6);
+  body.replaceChildren();
+  if (!activities.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = "No recent payments or registrations found.";
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+  activities.forEach(item => {
+    const row = document.createElement("tr");
+    const cells = [document.createElement("td"),document.createElement("td"),document.createElement("td"),document.createElement("td"),document.createElement("td")];
+    const icon = document.createElement("span");
+    icon.className = "table-icon " + item.tone;
+    const iconEl = document.createElement("i");
+    iconEl.setAttribute("data-lucide", item.icon);
+    icon.appendChild(iconEl);
+    cells[0].append(icon, document.createTextNode(item.type));
+    const strong = document.createElement("strong");
+    strong.textContent = item.name;
+    const small = document.createElement("small");
+    small.textContent = item.id;
+    cells[1].append(strong,small);
+    cells[2].textContent = displayDate(item.date);
+    const status = document.createElement("span");
+    status.className = "status-pill " + (item.status === "Active" ? "active-status" : "recorded");
+    status.textContent = item.status;
+    cells[3].appendChild(status);
+    cells[4].className = item.amount === "—" ? "muted-cell" : "amount-cell";
+    cells[4].textContent = item.amount;
+    cells.forEach(cell => row.appendChild(cell));
+    body.appendChild(row);
+  });
+  icons();
+}
+async function loadDashboardData() {
+  const updated = $("#page-dashboard .updated-label");
+  if (updated) updated.textContent = "Loading live data…";
+  try {
+    const response = await fetch("/api/dashboard");
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.data || !result.data.success) {
+      throw new Error(result.message || "Could not load dashboard data.");
+    }
+    const data = result.data;
+    const stats = data.statistics || {};
+    const cards = $$("#page-dashboard .stats-grid .stat-card");
+    if (cards[0]) {
+      cards[0].querySelector(".stat-value").textContent = Number(stats.totalStudents || 0).toLocaleString("en-PK");
+      cards[0].querySelector(".stat-foot").textContent = Number(stats.activeStudents || 0) + " active · " + Number(stats.inactiveStudents || 0) + " inactive";
+    }
+    if (cards[1]) {
+      cards[1].querySelector(".stat-value").textContent = "—";
+      cards[1].querySelector(".stat-foot").textContent = "Room and bed records are not configured";
+      cards[1].querySelector(".stat-trend").textContent = "Not configured";
+    }
+    if (cards[2]) {
+      cards[2].querySelector(".stat-value").textContent = money(stats.totalFeeCollected);
+      cards[2].querySelector(".stat-foot").textContent = "Total collected fees recorded";
+      cards[2].querySelector(".stat-trend").textContent = "Live total";
+    }
+    if (cards[3]) {
+      cards[3].querySelector(".stat-value").textContent = money(stats.pendingFee);
+      cards[3].querySelector(".stat-foot").textContent = "Outstanding student fee balance";
+      cards[3].querySelector(".stat-trend").textContent = "Live total";
+    }
+    if (updated) updated.textContent = "Live Google Sheets data";
+    const note = $("#page-dashboard .demo-note");
+    if (note) note.textContent = "Dashboard figures and recent activity are loaded from your Google Sheets database.";
+    renderRecentActivity(data.recentPayments || [], data.recentRegistrations || []);
+  } catch (error) {
+    console.error("Dashboard loading error:", error);
+    if (updated) updated.textContent = "Connection unavailable";
+    toast("Dashboard data could not load. Check the Vercel API deployment.");
+  }
+}
+loadDashboardData();
