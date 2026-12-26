@@ -18,16 +18,42 @@ export default async function handler(req, res) {
       body: JSON.stringify({ action: "login", data: { email: email.trim(), password } })
     });
 
-    const result = await upstream.json();
-    if (!upstream.ok || !result.success || !result.data || !result.data.success || !result.data.token) {
-      return res.status(401).json({
+    const rawResponse = await upstream.text();
+    let result;
+    try {
+      result = JSON.parse(rawResponse);
+    } catch (_) {
+      return res.status(502).json({
         success: false,
-        message: result.data?.message || "Invalid email or password."
+        message: "Google Apps Script returned an unreadable response. Check its latest deployment."
       });
     }
 
-    return res.status(200).json(result.data);
+    // Apps Script wraps route results inside result.data.
+    const loginResult = result && result.data && typeof result.data === "object"
+      ? result.data
+      : result;
+
+    if (!upstream.ok || !result || result.success === false) {
+      return res.status(502).json({
+        success: false,
+        message: result?.message || "Google Apps Script rejected the login request."
+      });
+    }
+
+    if (!loginResult || loginResult.success !== true || !loginResult.token) {
+      return res.status(401).json({
+        success: false,
+        message: loginResult?.message || result?.message || "Login was rejected. Verify the admin account and password hash in the Admin_user authentication sheet."
+      });
+    }
+
+    return res.status(200).json(loginResult);
   } catch (error) {
-    return res.status(502).json({ success: false, message: "Unable to reach the authentication service." });
+    console.error("Admin login API error:", error.message);
+    return res.status(502).json({
+      success: false,
+      message: "Unable to reach the authentication service. Check the Apps Script deployment."
+    });
   }
 }
