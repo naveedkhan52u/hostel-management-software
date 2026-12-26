@@ -31,14 +31,31 @@ export default async function handler(req, res) {
 
     const result = await upstream.json();
 
-    if (!upstream.ok || !result.success) {
+    if (!upstream.ok || !result || result.success === false) {
       return res.status(401).json({
         success: false,
-        message: "Your session is invalid or expired. Please log in again."
+        message: result?.message || "Your session is invalid or expired. Please log in again."
       });
     }
 
-    return res.status(200).json(result);
+    // Apps Script may wrap the route result in a data property.
+    let dashboardData = result;
+    for (let depth = 0; depth < 4 && dashboardData && !dashboardData.statistics; depth++) {
+      if (dashboardData.data && typeof dashboardData.data === "object") dashboardData = dashboardData.data;
+      else break;
+    }
+
+    if (!dashboardData || !dashboardData.statistics) {
+      return res.status(502).json({
+        success: false,
+        message: dashboardData?.message || "Google Apps Script did not return dashboard statistics."
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: dashboardData
+    });
   } catch (error) {
     return res.status(502).json({
       success: false,
