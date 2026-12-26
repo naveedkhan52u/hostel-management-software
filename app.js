@@ -86,7 +86,8 @@ async function loadDashboardData() {
   const updated = $("#page-dashboard .updated-label");
   if (updated) updated.textContent = "Loading live data…";
   try {
-    const response = await fetch("/api/dashboard");
+    const token = sessionStorage.getItem("hostelAuthToken");
+    const response = await fetch("/api/dashboard", { headers: { Authorization: "Bearer " + token } });
     const result = await response.json();
     if (!response.ok || !result.success || !result.data || !result.data.success) {
       throw new Error(result.message || "Could not load dashboard data.");
@@ -123,4 +124,68 @@ async function loadDashboardData() {
     toast("Dashboard data could not load. Check the Vercel API deployment.");
   }
 }
-loadDashboardData();
+
+const loginScreen = $("#loginScreen");
+const loginForm = $("#loginForm");
+const loginError = $("#loginError");
+const loginSubmit = $("#loginSubmit");
+function showAuthenticatedApp(admin) {
+  document.body.classList.add("authenticated");
+  loginScreen.hidden = true;
+  if (admin && admin.Name) {
+    $(".admin-mini-copy strong").forEach(el => el.textContent = admin.Name);
+    $(".account-detail strong").forEach(el => el.textContent = admin.Name);
+  }
+  if (admin && admin.Email) {
+    $(".account-fields strong").forEach(el => { if (el.textContent.includes("@")) el.textContent = admin.Email; });
+  }
+  loadDashboardData();
+}
+function clearAdminSession() {
+  sessionStorage.removeItem("hostelAuthToken");
+  sessionStorage.removeItem("hostelAdmin");
+  document.body.classList.remove("authenticated");
+  loginScreen.hidden = false;
+  loginForm.reset();
+  loginError.textContent = "";
+}
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  loginError.textContent = "";
+  loginSubmit.disabled = true;
+  loginSubmit.textContent = "Signing in…";
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: $("#loginEmail").value.trim(),
+        password: $("#loginPassword").value
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.token) {
+      throw new Error(result.message || "Sign in failed. Check your email and password.");
+    }
+    sessionStorage.setItem("hostelAuthToken", result.token);
+    sessionStorage.setItem("hostelAdmin", JSON.stringify(result.admin || {}));
+    loginForm.reset();
+    showAuthenticatedApp(result.admin || {});
+  } catch (error) {
+    loginError.textContent = error.message || "Unable to sign in. Please try again.";
+  } finally {
+    loginSubmit.disabled = false;
+    loginSubmit.textContent = "Sign in";
+  }
+});
+$("#logoutButton").addEventListener("click", clearAdminSession);
+const savedToken = sessionStorage.getItem("hostelAuthToken");
+if (savedToken) {
+  let savedAdmin = {};
+  try { savedAdmin = JSON.parse(sessionStorage.getItem("hostelAdmin") || "{}"); } catch (_) {}
+  showAuthenticatedApp(savedAdmin);
+} else {
+  loginScreen.hidden = false;
+}
+icons();
+
