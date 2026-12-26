@@ -11,6 +11,20 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+  <section class="login-screen" id="loginScreen">
+    <form class="login-card" id="loginForm">
+      <div class="login-brand"><span class="brand-mark"><i data-lucide="building-2"></i></span></div>
+      <div class="eyebrow">HOSTEL MANAGEMENT SOFTWARE</div>
+      <h1>Admin sign in</h1>
+      <p>Sign in with your administrator account to continue.</p>
+      <label>Email address<input id="loginEmail" type="email" autocomplete="username" required placeholder="Enter admin email"></label>
+      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter password"></label>
+      <button class="btn btn-primary login-submit" id="loginSubmit" type="submit">Sign in</button>
+      <div class="login-error" id="loginError" role="alert"></div>
+      <small class="login-footnote">Access is restricted to authorized administrators.</small>
+    </form>
+  </section>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" aria-label="Hostel Manager home">
@@ -35,7 +49,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left"><button class="icon-button menu-toggle" id="menuToggle" aria-label="Open navigation"><i data-lucide="menu"></i></button><div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><strong id="breadcrumbCurrent">Dashboard</strong></div></div>
-        <div class="topbar-actions"><div class="date-chip"><i data-lucide="calendar-days"></i><span id="todayDate">Today</span></div><button class="icon-button notification-button" aria-label="Notifications"><i data-lucide="bell"></i><b></b></button><div class="topbar-avatar">HA</div></div>
+        <div class="topbar-actions"><button class="btn btn-secondary logout-button" id="logoutButton" type="button">Sign out</button><div class="date-chip"><i data-lucide="calendar-days"></i><span id="todayDate">Today</span></div><button class="icon-button notification-button" aria-label="Notifications"><i data-lucide="bell"></i><b></b></button><div class="topbar-avatar">HA</div></div>
       </header>
 
       <div class="page-wrap">
