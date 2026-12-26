@@ -17,3 +17,5 @@ body.authenticated .app-shell{display:flex}
 .login-footnote{text-align:center;color:#8993a6;font-size:11px;margin-top:4px}
 .logout-button{padding:9px 13px;font-size:12px}
 @media(max-width:600px){.login-card{padding:26px 20px}.logout-button{padding:8px;font-size:11px}}
+
+.login-screen[hidden]{display:none!important}
