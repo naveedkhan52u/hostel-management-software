@@ -19,7 +19,7 @@
       <h1>Admin sign in</h1>
       <p>Sign in with your administrator account to continue.</p>
       <label>Email address<input id="loginEmail" type="email" autocomplete="username" required placeholder="Enter admin email"></label>
-      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter password"></label>
+      <label>Password<span class="password-input-wrap"><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter password"><button class="password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false"><i data-lucide="eye"></i></button></span></label>
       <button class="btn btn-primary login-submit" id="loginSubmit" type="submit">Sign in</button>
       <div class="login-error" id="loginError" role="alert"></div>
       <small class="login-footnote">Access is restricted to authorized administrators.</small>
